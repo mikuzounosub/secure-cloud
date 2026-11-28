@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#081426">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://login.microsoftonline.com https://graph.microsoft.com https://cdn.jsdelivr.net; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'">
+  <title>Secure Cloud</title>
+  <link rel="icon" href="./assets/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./css/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/@azure/msal-browser@4.26.1/lib/msal-browser.min.js"></script>
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <section id="login-view" class="auth-view">
+      <div class="auth-card">
+        <div class="brand-mark"><img src="./assets/logo.svg" alt="" width="46" height="46"></div>
+        <p class="eyebrow">PRIVATE CLOUD STORAGE</p>
+        <h1>Secure Cloud</h1>
+        <p class="muted">Your files. Your keys. Your privacy.</p>
+        <button id="login-button" class="button button-primary button-wide">
+          <span class="ms-mark">M</span> Microsoftでログイン
+        </button>
+        <p class="fine-print">Microsoft認証後、Vault Unlockが必要です。</p>
+      </div>
+    </section>
+
+    <section id="unlock-view" class="auth-view hidden">
+      <div class="auth-card">
+        <div class="brand-mark"><img src="./assets/logo.svg" alt="" width="46" height="46"></div>
+        <p class="eyebrow">SECURE VAULT</p>
+        <h1>Vault Unlock</h1>
+        <p id="unlock-description" class="muted">マスターパスワードを入力してください。</p>
+        <form id="unlock-form">
+          <label for="master-password">マスターパスワード</label>
+          <div class="password-field">
+            <input id="master-password" type="password" minlength="12" autocomplete="current-password" required>
+            <button id="toggle-password" class="icon-button" type="button" aria-label="パスワード表示切替">表示</button>
+          </div>
+          <button class="button button-primary button-wide" type="submit" id="unlock-button">Vaultを開く</button>
+        </form>
+        <button id="recovery-link" class="text-button" type="button">リカバリーキーを使用</button>
+        <p class="fine-print">パスワードはブラウザ内でのみ鍵導出に使用されます。</p>
+      </div>
+    </section>
+
+    <section id="recovery-view" class="auth-view hidden">
+      <div class="auth-card">
+        <p class="eyebrow">ACCOUNT RECOVERY</p>
+        <h1>Recovery</h1>
+        <p class="muted">保存済みのリカバリーキーを入力してください。</p>
+        <form id="recovery-form">
+          <label for="recovery-input">リカバリーキー</label>
+          <input id="recovery-input" type="text" autocomplete="off" required>
+          <button class="button button-primary button-wide" type="submit">復旧を試みる</button>
+        </form>
+        <button id="back-to-unlock" class="text-button" type="button">戻る</button>
+      </div>
+    </section>
+
+    <section id="dashboard-view" class="dashboard hidden">
+      <aside id="sidebar" class="sidebar">
+        <a class="brand" href="#" aria-label="Secure Cloud Dashboard">
+          <img src="./assets/logo.svg" alt="" width="34" height="34"><span>Secure Cloud</span>
+        </a>
+        <nav class="nav-list" aria-label="メインナビゲーション">
+          <button class="nav-item active" data-page="Dashboard"><span>◫</span> Dashboard</button>
+          <button class="nav-item" data-page="My Files"><span>▤</span> My Files</button>
+          <button class="nav-item" data-page="Recent"><span>◷</span> Recent</button>
+          <button class="nav-item" data-page="Favorites"><span>☆</span> Favorites</button>
+          <button class="nav-item" data-page="Shared" disabled><span>⇧</span> Shared <small>SOON</small></button>
+          <button class="nav-item" data-page="Trash"><span>⌫</span> Trash</button>
+          <button class="nav-item" data-page="Settings"><span>⚙</span> Settings</button>
+        </nav>
+        <div class="sidebar-bottom">
+          <div class="connection-indicator"><i></i><span>Encrypted session</span></div>
+          <button id="lock-button" class="nav-item"><span>⌑</span> Lock vault</button>
+        </div>
+      </aside>
+
+      <main class="main-panel">
+        <header class="topbar">
+          <button id="mobile-menu" class="icon-button mobile-only" aria-label="メニュー">☰</button>
+          <div class="search-wrap"><span>⌕</span><input id="search-input" type="search" placeholder="ファイルを検索"></div>
+          <div class="top-actions">
+            <span class="secure-label"><i></i> E2EE</span>
+            <button id="account-button" class="avatar" aria-label="アカウントメニュー">SC</button>
+          </div>
+        </header>
+
+        <div class="content-area">
+          <div class="page-heading">
+            <div><p class="eyebrow">YOUR PRIVATE SPACE</p><h2 id="page-title">Dashboard</h2><p id="page-subtitle" class="muted">暗号化されたファイルを安全に管理します。</p></div>
+            <div class="heading-actions">
+              <button id="new-folder-button" class="button button-secondary">＋ フォルダ</button>
+              <button id="upload-button" class="button button-primary">↑ アップロード</button>
+              <input id="file-input" type="file" multiple hidden>
+            </div>
+          </div>
+
+          <div class="stat-grid">
+            <article class="stat-card"><span class="stat-label">保管アイテム</span><strong id="item-count">0</strong><span class="stat-note">Encrypted objects</span></article>
+            <article class="stat-card"><span class="stat-label">暗号化ストレージ使用量</span><strong id="storage-used">0 B</strong><span class="stat-note">ブラウザで計算した概算</span></article>
+            <article class="stat-card"><span class="stat-label">保護状態</span><strong class="status-value">Active</strong><span class="stat-note">AES-256-GCM</span></article>
+          </div>
+
+          <section id="drop-zone" class="drop-zone">
+            <div class="drop-icon">↑</div><div><strong>ファイルをここにドロップ</strong><p>またはアップロードボタンから選択</p></div>
+          </section>
+
+          <section class="files-section">
+            <div class="section-toolbar">
+              <div><h3 id="list-heading">Files</h3><span id="file-count-label" class="muted small">0 items</span></div>
+              <div class="toolbar-actions">
+                <select id="sort-select" aria-label="並び替え"><option value="name">名前順</option><option value="date">更新日時順</option><option value="size">サイズ順</option></select>
+                <button id="list-view-button" class="view-button active" aria-label="リスト表示">☷</button>
+                <button id="grid-view-button" class="view-button" aria-label="グリッド表示">▦</button>
+              </div>
+            </div>
+            <div id="file-list" class="file-list"></div>
+            <div id="empty-state" class="empty-state"><div class="empty-symbol">◇</div><strong>まだファイルがありません</strong><p>ファイルをアップロードすると、ここに表示されます。</p></div>
+          </section>
+
+          <section class="upload-panel" id="upload-panel">
+            <div class="upload-panel-head"><strong>転送状況</strong><button id="clear-transfers" class="text-button">クリア</button></div>
+            <div id="transfer-list"></div>
+          </section>
+
+          <section id="settings-panel" class="settings-panel hidden">
+            <h3>Settings</h3>
+            <div class="settings-card"><div><strong>Microsoft OneDrive</strong><p id="drive-status" class="muted">接続状態を確認中</p></div><span class="settings-tag">App Folder</span></div>
+            <div class="settings-card"><div><strong>マスターパスワード</strong><p class="muted">パスワード変更機能は次の実装段階で有効化します。</p></div><span class="settings-tag">Protected</span></div>
+            <div class="settings-card"><div><strong>リカバリー</strong><p class="muted">リカバリーキーを安全な場所に保管してください。</p></div><button id="download-recovery" class="button button-secondary">キーを再表示</button></div>
+            <div class="settings-card"><div><strong>セッション</strong><p class="muted">Vaultをロック、またはMicrosoftアカウントからログアウトします。</p></div><button id="logout-button" class="button button-danger">ログアウト</button></div>
+            <div class="settings-card"><div><strong>暗号化仕様</strong><p class="muted">AES-256-GCM / Argon2id鍵導出。PQCは未実装です。</p></div><span class="settings-tag warning">PQC planned</span></div>
+          </section>
+        </div>
+      </main>
+    </section>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <dialog id="recovery-dialog" class="modal">
+      <div class="modal-head"><div><p class="eyebrow">IMPORTANT</p><h3>Recovery Key</h3></div><button id="close-recovery" class="icon-button">×</button></div>
+      <p>このキーはマスターパスワードを忘れた場合の復旧に使用します。安全な場所に保管してください。再表示できるのは、このセッション中のみです。</p>
+      <code id="recovery-display" class="recovery-code"></code>
+      <button id="copy-recovery" class="button button-primary button-wide">キーをコピー</button>
+    </dialog>
+  </div>
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
